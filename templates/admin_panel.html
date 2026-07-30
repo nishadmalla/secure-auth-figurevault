@@ -1,0 +1,386 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel - Secure Auth{% endblock %}
+
+{% block flash_style %}max-width: 1200px; margin: 0 auto;{% endblock %}
+
+{% block header %}
+<div class="header-bar">
+    <div style="display:flex; align-items:center; gap:10px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        <h1>Admin Panel</h1>
+    </div>
+    <span style="display:flex; align-items:center; gap:16px;">
+        <span style="font-size:13px; color:rgba(255,255,255,0.8);">{{ current_user }}</span>
+        <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Logout</a>
+    </span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+
+    <!-- Stats Cards -->
+    {% set total = users | length %}
+    {% set admin_count = users.values() | selectattr('is_admin', 'equalto', true) | list | length %}
+    {% set active_count = users.values() | selectattr('last_login') | list | length %}
+    {% set new_count = total - active_count %}
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ total }}</div>
+            <div class="stat-label">Total Users</div>
+        </div>
+        <div class="stat-card stat-card-admin">
+            <div class="stat-value" style="color:var(--warning);">{{ admin_count }}</div>
+            <div class="stat-label">Admins</div>
+        </div>
+        <div class="stat-card stat-card-active">
+            <div class="stat-value" style="color:var(--success);">{{ active_count }}</div>
+            <div class="stat-label">Active (logged in)</div>
+        </div>
+        <div class="stat-card stat-card-new">
+            <div class="stat-value" style="color:var(--info);">{{ new_count }}</div>
+            <div class="stat-label">Never Logged In</div>
+        </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="admin-toolbar">
+        <h2 style="font-size:18px;">User Management</h2>
+        <div class="admin-toolbar-right">
+            <input type="text" id="user-search" placeholder="Search users…"
+                   class="admin-search-input" oninput="filterTable(this.value)">
+            <button class="btn btn-success btn-sm" onclick="showCreateModal()">+ Add User</button>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table id="users-table">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Created</th>
+                    <th>Last Login</th>
+                    <th>Status</th>
+                    <th>Password Hash</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for username, data in users.items() %}
+                <tr data-username="{{ username }}" data-name="{{ data.get('first_name', '') }} {{ data.get('last_name', '') }}" data-email="{{ data.get('email', '') }}">
+                    <td><strong>{{ username }}</strong></td>
+                    <td>{{ data.get('first_name', '') }} {{ data.get('last_name', '') }}</td>
+                    <td>{{ data.get('email', '') }}</td>
+                    <td>
+                        {% set c = data.get('created_at', 'N/A') %}
+                        {{ c[:16].replace('T', ' ') if c and c|length > 16 else c }}
+                    </td>
+                    <td>
+                        {% set ll = data.get('last_login') %}
+                        {% if ll %}
+                        {{ ll[:16].replace('T', ' ') if ll|length > 16 else ll }}
+                        {% else %}
+                        <span style="color:var(--text-muted);">Never</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if data.get('is_admin') %}
+                        <span class="badge badge-admin">Admin</span>
+                        {% elif data.get('last_login') %}
+                        <span class="badge badge-active">Active</span>
+                        {% else %}
+                        <span class="badge badge-new">New</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-family: monospace; font-size: 11px;">
+                        {% set h = data.get('password_hash', '') %}
+                        <span title="{{ h }}">{{ h[:28] }}…</span>
+                    </td>
+                    <td style="white-space: nowrap;">
+                        <button class="btn btn-secondary btn-sm" onclick="showDetails('{{ username }}')">View</button>
+                        <button class="btn btn-warning btn-sm" onclick="showResetModal('{{ username }}')">Reset</button>
+                        {% if username != current_user %}
+                        <form method="POST" action="{{ url_for('admin_delete_user', username=username) }}"
+                            style="display:inline;" onsubmit="return confirm('Delete user {{ username }}?')">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div id="no-results" style="display:none; text-align:center; padding:20px; color:var(--text-muted); font-size:13px;">
+            No users match your search.
+        </div>
+    </div>
+</div>
+
+<!-- Details Modal -->
+<div class="modal-backdrop" id="details-modal">
+    <div class="modal">
+        <h2 id="detail-title">User Details</h2>
+        <div id="detail-content"></div>
+        <div style="margin-top: 15px; text-align: right;">
+            <button class="btn btn-secondary btn-sm" onclick="closeModal('details-modal')">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div class="modal-backdrop" id="reset-modal">
+    <div class="modal">
+        <h2>Reset Password</h2>
+        <p class="text-sm text-muted mb-10">User: <strong id="reset-username"></strong></p>
+        <form id="reset-form" method="POST" action="">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="new_password">New Password</label>
+                <input type="password" id="new_password" name="new_password" placeholder="Enter new password">
+                <div class="field-error" id="err-new-pw"></div>
+            </div>
+            <div class="form-group">
+                <label for="confirm_password_reset">Confirm Password</label>
+                <input type="password" id="confirm_password_reset" name="confirm_password"
+                    placeholder="Confirm password">
+                <div class="field-error" id="err-confirm-pw"></div>
+            </div>
+            <div class="btn-group">
+                <button type="submit" class="btn btn-success">Reset Password</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('reset-modal')">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Create User Modal -->
+<div class="modal-backdrop" id="create-modal">
+    <div class="modal" style="max-width:520px;">
+        <h2>Add New User</h2>
+        <form method="POST" action="{{ url_for('admin_create_user') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0 14px;">
+                <div class="form-group">
+                    <label>First Name</label>
+                    <input type="text" name="first_name" placeholder="First name" required>
+                </div>
+                <div class="form-group">
+                    <label>Last Name</label>
+                    <input type="text" name="last_name" placeholder="Last name" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" name="username" placeholder="username" required>
+                <div class="field-error" id="err-create-user"></div>
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="email" placeholder="user@example.com" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" placeholder="Set password" required>
+                <div class="field-error" id="err-create-pw"></div>
+            </div>
+            <div class="form-group">
+                <label>Role</label>
+                <select name="is_admin">
+                    <option value="0">Regular User</option>
+                    <option value="1">Admin</option>
+                </select>
+            </div>
+            <div class="btn-group">
+                <button type="submit" class="btn btn-accent">Create User</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('create-modal')">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+    const users = {{ users | tojson }};
+
+    // ── Table search ──
+    function filterTable(q) {
+        q = q.toLowerCase().trim();
+        let visible = 0;
+        document.querySelectorAll('#users-table tbody tr').forEach(row => {
+            const text = (row.dataset.username + ' ' + row.dataset.name + ' ' + row.dataset.email).toLowerCase();
+            const show = !q || text.includes(q);
+            row.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+        document.getElementById('no-results').style.display = visible === 0 ? '' : 'none';
+    }
+
+    // ── Modals ──
+    function showDetails(username) {
+        const data = users[username];
+        if (!data) return;
+
+        document.getElementById('detail-title').textContent = 'User: ' + username;
+        const fields = [
+            ['First Name', data.first_name || '—'],
+            ['Last Name', data.last_name || '—'],
+            ['Email', data.email || '—'],
+            ['Contact', data.contact || '—'],
+            ['Created At', data.created_at || '—'],
+            ['Last Login', data.last_login || 'Never'],
+            ['Role', data.is_admin ? '🔐 Admin' : 'Regular User'],
+            ['Profile Image', data.profile_image || 'None'],
+            ['Password Hash', data.password_hash || ''],
+            ['History Count', String((data.password_history || []).length)]
+        ];
+
+        let html = '<div class="info-grid">';
+        fields.forEach(([label, value]) => {
+            html += `<div class="label">${label}:</div>`;
+            html += `<div class="value" style="word-break: break-all; font-size: 13px;">${value}</div>`;
+        });
+        html += '</div>';
+
+        document.getElementById('detail-content').innerHTML = html;
+        document.getElementById('details-modal').classList.add('active');
+    }
+
+    function showResetModal(username) {
+        document.getElementById('reset-username').textContent = username;
+        document.getElementById('reset-form').action = '/admin/reset-password/' + username;
+        document.getElementById('new_password').value = '';
+        document.getElementById('confirm_password_reset').value = '';
+        document.getElementById('err-new-pw').textContent = '';
+        document.getElementById('err-confirm-pw').textContent = '';
+        document.getElementById('reset-modal').classList.add('active');
+    }
+
+    function showCreateModal() {
+        document.getElementById('create-modal').classList.add('active');
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('active');
+    }
+
+    document.querySelectorAll('.modal-backdrop').forEach(el => {
+        el.addEventListener('click', function (e) {
+            if (e.target === this) this.classList.remove('active');
+        });
+    });
+
+    // ── Real-time validation in reset modal ──
+    document.getElementById('new_password').addEventListener('input', function () {
+        const err = document.getElementById('err-new-pw');
+        const pw = this.value;
+        if (!pw) { err.textContent = 'Password is required'; return; }
+
+        fetch('/api/check-password?password=' + encodeURIComponent(pw))
+            .then(r => r.json())
+            .then(data => {
+                if (data.valid) {
+                    err.textContent = 'Strong password ✓';
+                    err.className = 'field-error success';
+                } else {
+                    err.textContent = data.violations[0] || 'Invalid password';
+                    err.className = 'field-error';
+                }
+                if (document.getElementById('confirm_password_reset').value) checkResetConfirm();
+            });
+    });
+
+    document.getElementById('confirm_password_reset').addEventListener('input', checkResetConfirm);
+
+    function checkResetConfirm() {
+        const pw = document.getElementById('new_password').value;
+        const conf = document.getElementById('confirm_password_reset').value;
+        const err = document.getElementById('err-confirm-pw');
+        if (!conf) { err.textContent = ''; return; }
+        if (pw !== conf) {
+            err.textContent = 'Passwords do not match';
+            err.className = 'field-error';
+        } else {
+            err.textContent = 'Match ✓';
+            err.className = 'field-error success';
+        }
+    }
+
+    // Focus search on Ctrl+F within page
+    document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'f' && !document.querySelector('.modal-backdrop.active')) {
+            e.preventDefault();
+            document.getElementById('user-search').focus();
+        }
+    });
+</script>
+
+<style>
+/* Stats Cards */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin: 20px 0 10px;
+}
+.stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    text-align: center;
+}
+.stat-value {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 6px;
+}
+.stat-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.stat-card-admin  { border-color: rgba(253,203,110,.3); }
+.stat-card-active { border-color: rgba(0,184,148,.3); }
+.stat-card-new    { border-color: rgba(116,185,255,.3); }
+
+/* Toolbar */
+.admin-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 20px 0 8px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.admin-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.admin-search-input {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--white);
+    padding: 7px 14px;
+    font-size: 13px;
+    outline: none;
+    width: 220px;
+    transition: border-color .2s;
+}
+.admin-search-input:focus {
+    border-color: var(--accent);
+}
+.admin-search-input::placeholder { color: var(--text-muted); }
+</style>
+{% endblock %}
