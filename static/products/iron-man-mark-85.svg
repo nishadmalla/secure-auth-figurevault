@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Iron Man collectible figure">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c62828" stop-opacity="0.32"/>
+      <stop offset="50%" stop-color="#12151c"/>
+      <stop offset="100%" stop-color="#0b0d12"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="44%" r="42%">
+      <stop offset="0%" stop-color="#ffc400" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#ffc400" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="50%" cy="45%" r="70%">
+      <stop offset="55%" stop-color="#000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0.55"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c62828"/>
+      <stop offset="100%" stop-color="#7a1414"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <rect width="800" height="600" fill="url(#glow)"/>
+  <rect width="800" height="600" fill="url(#vignette)"/>
+
+  <!-- comic speed lines -->
+  <g stroke="#ffc400" stroke-width="2" opacity="0.10">
+    <path d="M0,90 L800,10"/><path d="M0,170 L800,70"/>
+    <path d="M0,470 L800,380"/><path d="M0,540 L800,440"/>
+  </g>
+  <ellipse cx="400" cy="300" rx="250" ry="250" fill="none" stroke="#ffc400" stroke-width="6" opacity="0.18"/><ellipse cx="400" cy="300" rx="196" ry="196" fill="none" stroke="#ffc400" stroke-width="5" opacity="0.14"/><ellipse cx="400" cy="300" rx="140" ry="140" fill="none" stroke="#ffc400" stroke-width="4" opacity="0.12"/>
+
+  
+
+  <!-- figure -->
+  <g stroke="url(#body)" stroke-width="30" stroke-linecap="round" fill="none">
+    <path d="M355,215 L305,165 L292,112"/>
+    <path d="M445,215 L497,262 L508,322"/>
+    <path d="M378,316 L350,404 L338,482"/>
+    <path d="M422,316 L456,406 L470,482"/>
+  </g>
+  <path d="M348,202 L452,202 L428,318 L372,318 Z" fill="url(#body)"/>
+  <circle cx="400" cy="152" r="42" fill="url(#body)"/>
+  <path d="M366,140 L434,140 L428,162 L372,162 Z" fill="#ffc400" opacity="0.85"/>
+  <rect x="368" y="296" width="64" height="20" rx="4" fill="#ffc400"/>
+  <g transform="translate(400,244)">
+    <circle r="30" fill="#ffc400" opacity="0.9"/>
+    <text x="0" y="10" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif"
+          font-size="30" font-weight="700" fill="#0b0d12">IM</text>
+  </g>
+  <ellipse cx="345" cy="486" rx="30" ry="11" fill="#7a1414"/>
+  <ellipse cx="466" cy="486" rx="30" ry="11" fill="#7a1414"/>
+  
+  <ellipse cx="400" cy="496" rx="140" ry="16" fill="#000" opacity="0.45"/>
+
+  <!-- collector badges -->
+  <g font-family="Segoe UI,Arial,sans-serif">
+    <rect x="28" y="26" width="150" height="34" rx="17" fill="#0b0d12" opacity="0.72" stroke="#ffc400" stroke-width="1.5"/>
+    <text x="103" y="49" text-anchor="middle" font-size="15" font-weight="700" fill="#ffc400">COLLECTOR</text>
+    <rect x="622" y="26" width="150" height="34" rx="17" fill="#0b0d12" opacity="0.72" stroke="#ffc400" stroke-width="1.5"/>
+    <text x="697" y="49" text-anchor="middle" font-size="15" font-weight="700" fill="#ffc400">1/6 SCALE</text>
+  </g>
+
+  <!-- name banner -->
+  <rect x="0" y="512" width="800" height="88" fill="#0b0d12" opacity="0.9"/>
+  <rect x="0" y="512" width="800" height="4" fill="#ffc400"/>
+  <g font-family="Segoe UI,Arial,sans-serif" text-anchor="middle">
+    <text x="400" y="556" font-size="40" font-weight="700" fill="#ffffff">Iron Man</text>
+    <text x="400" y="584" font-size="20" fill="#ffc400" letter-spacing="2">Marvel — Avengers: Endgame</text>
+  </g>
+</svg>
