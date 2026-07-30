@@ -1,0 +1,59 @@
+{% extends "shop/base.html" %}
+{% block title %}My Profile - FigureVault{% endblock %}
+
+{% block content %}
+<div class="shop-page" style="display:flex; justify-content:center;">
+  <div class="profile-card">
+
+    <div class="profile-avatar-wrap">
+      {% if profile_img %}
+        <img src="data:image/png;base64,{{ profile_img }}" alt="Profile" class="profile-avatar">
+      {% else %}
+        <div class="profile-avatar-placeholder">
+          {{ user.get('first_name', username)[0].upper() }}
+        </div>
+      {% endif %}
+    </div>
+
+    <h1 class="profile-name">{{ user.get('first_name', '') }} {{ user.get('last_name', '') }}</h1>
+    <div class="profile-username">@{{ username }}</div>
+
+    <div class="profile-divider"></div>
+
+    <div class="profile-info-grid">
+      <div class="profile-label">Email</div>
+      <div class="profile-value">{{ user.get('email', '—') }}</div>
+
+      <div class="profile-label">Contact</div>
+      <div class="profile-value">{{ user.get('contact', '—') or '—' }}</div>
+
+      <div class="profile-label">Last Login</div>
+      <div class="profile-value">
+        {% set ll = user.get('last_login') %}
+        {{ ll[:16].replace('T', ' ') if ll else 'First login' }}
+      </div>
+
+      <div class="profile-label">Account</div>
+      <div class="profile-value">
+        {% if user.get('is_admin') %}
+          <span class="status-badge status-shipped">Admin</span>
+        {% else %}
+          <span class="status-badge status-delivered">Member</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="profile-divider"></div>
+
+    <div class="profile-actions">
+      <a href="{{ url_for('shop.orders') }}" class="btn btn-outline btn-block">📋 My Orders</a>
+      <a href="{{ url_for('setup_totp') }}" class="btn btn-secondary btn-block">
+        🔐 {% if user.get('totp_enabled') %}Manage{% else %}Enable{% endif %} Authenticator (TOTP)
+      </a>
+      <a href="{{ url_for('shop.listing') }}" class="btn btn-accent btn-block">🛒 Continue Shopping</a>
+      <a href="{{ url_for('logout') }}" class="btn btn-danger btn-block">Logout</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
