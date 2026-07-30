@@ -1,0 +1,117 @@
+{% extends "shop/base.html" %}
+{% block title %}{{ product.name }} - FigureVault{% endblock %}
+
+{% block content %}
+<div class="shop-page">
+  <a href="{{ url_for('shop.listing') }}" class="back-link">← Back to Products</a>
+
+  <div class="product-detail-card">
+    <div class="product-detail-img-wrap">
+      {% if product.image_url %}
+        <img src="{{ product.image_url }}" alt="{{ product.name }}" class="product-detail-img">
+      {% else %}
+        <div class="product-detail-placeholder">{{ product.name[0] }}</div>
+      {% endif %}
+    </div>
+
+    <div class="product-detail-info">
+      <div class="product-category">{{ product.category }}{% if product.franchise %} · {{ product.franchise }}{% endif %}</div>
+      <h1 class="product-detail-name">{{ product.name }}</h1>
+
+      {% if product.rating %}
+      <div class="rating-row">
+        <span class="stars">{% for i in range(1, 6) %}{% if product.rating >= i %}★{% elif product.rating >= i - 0.5 %}⯨{% else %}☆{% endif %}{% endfor %}</span>
+        <span class="rating-value">{{ "%.1f"|format(product.rating) }}</span>
+        <span class="rating-count">({{ product.reviews_count }} reviews)</span>
+      </div>
+      {% endif %}
+
+      <div class="product-detail-price">${{ "%.2f"|format(product.price) }}</div>
+
+      {% if product.tags %}
+      <div class="tag-row">
+        {% for tag in product.tags %}<span class="tag-chip">{{ tag }}</span>{% endfor %}
+      </div>
+      {% endif %}
+
+      <p class="product-detail-desc">{{ product.description }}</p>
+
+      {% if product.stock == 0 %}
+        <div class="stock-badge out">Out of Stock</div>
+      {% elif product.stock <= 5 %}
+        <div class="stock-badge low">Only {{ product.stock }} left!</div>
+      {% else %}
+        <div class="stock-badge in">In Stock ({{ product.stock }})</div>
+      {% endif %}
+
+      {% if product.stock > 0 %}
+      <form method="post" action="{{ url_for('shop.cart_add') }}" class="add-to-cart-form">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <div class="qty-row">
+          <label>Qty:</label>
+          <input type="number" name="qty" value="1" min="1" max="{{ product.stock }}" class="shop-input qty-input">
+        </div>
+        <button type="submit" class="btn btn-accent btn-lg">🛒 Add to Cart</button>
+      </form>
+      {% endif %}
+
+      {% if product.sku %}<div class="sku-line">SKU: {{ product.sku }}</div>{% endif %}
+    </div>
+  </div>
+
+  <!-- ── Collector detail ── -->
+  <div class="detail-panels">
+
+    <section class="detail-panel">
+      <h2 class="detail-heading">Specifications</h2>
+      <table class="spec-table">
+        <tbody>
+          {% if product.character %}<tr><th>Character</th><td>{{ product.character }}</td></tr>{% endif %}
+          {% if product.franchise %}<tr><th>Franchise</th><td>{{ product.franchise }}</td></tr>{% endif %}
+          {% if product.manufacturer %}<tr><th>Manufacturer</th><td>{{ product.manufacturer }}</td></tr>{% endif %}
+          {% if product.series %}<tr><th>Product line</th><td>{{ product.series }}</td></tr>{% endif %}
+          {% if product.scale %}<tr><th>Scale</th><td>{{ product.scale }}</td></tr>{% endif %}
+          {% if product.height_cm %}<tr><th>Height</th><td>{{ product.height_cm }} cm</td></tr>{% endif %}
+          {% if product.weight_g %}<tr><th>Weight</th><td>{{ product.weight_g }} g</td></tr>{% endif %}
+          {% if product.material %}<tr><th>Materials</th><td>{{ product.material }}</td></tr>{% endif %}
+          {% if product.articulation %}
+          <tr>
+            <th>Articulation</th>
+            <td>
+              {% if product.articulation_points %}<strong>{{ product.articulation_points }} points</strong> — {% endif %}
+              {{ product.articulation }}
+            </td>
+          </tr>
+          {% endif %}
+          {% if product.edition %}<tr><th>Edition</th><td>{{ product.edition }}</td></tr>{% endif %}
+          {% if product.release_year %}<tr><th>Released</th><td>{{ product.release_year }}</td></tr>{% endif %}
+          {% if product.age_rating %}<tr><th>Age rating</th><td>{{ product.age_rating }}</td></tr>{% endif %}
+          {% if product.packaging %}<tr><th>Packaging</th><td>{{ product.packaging }}</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </section>
+
+    <div class="detail-side">
+      {% if product.features %}
+      <section class="detail-panel">
+        <h2 class="detail-heading">Key features</h2>
+        <ul class="feature-list">
+          {% for f in product.features %}<li>{{ f }}</li>{% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% if product.accessories %}
+      <section class="detail-panel">
+        <h2 class="detail-heading">What's in the box</h2>
+        <ul class="box-list">
+          <li>{{ product.character or product.name }} figure</li>
+          {% for a in product.accessories %}<li>{{ a }}</li>{% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
