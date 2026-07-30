@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Admin Login - Secure Auth{% endblock %}
+
+{% block content %}
+<div class="page-center">
+    <div class="admin-login-badge">
+        <svg class="shield-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+    </div>
+    <h1 class="page-title" style="color: var(--warning);">Admin Portal</h1>
+    <p class="page-subtitle">Restricted — authorised personnel only</p>
+
+    <div class="card admin-login-card">
+        <form method="POST" action="{{ url_for('admin_login') }}" novalidate>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" value="{{ username }}"
+                       class="{{ 'is-invalid' if errors.get('username') }}"
+                       placeholder="Admin username" autocomplete="username">
+                <div class="field-error">{{ errors.get('username', '') }}</div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="password" name="password"
+                           class="{{ 'is-invalid' if errors.get('password') }}"
+                           placeholder="Admin password" autocomplete="current-password">
+                    <button type="button" class="pw-toggle" onclick="togglePw()" tabindex="-1"
+                            aria-label="Show/hide password">
+                        <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="field-error">{{ errors.get('password', '') }}</div>
+            </div>
+
+            <div class="captcha-container">
+                <img id="captcha-img" src="data:image/png;base64,{{ captcha_img }}" alt="CAPTCHA">
+                <br>
+                <button type="button" class="captcha-refresh" onclick="refreshCaptcha()">↻ Refresh CAPTCHA</button>
+            </div>
+
+            <div class="form-group">
+                <label for="captcha">Enter CAPTCHA</label>
+                <input type="text" id="captcha" name="captcha"
+                       class="{{ 'is-invalid' if errors.get('captcha') }}"
+                       placeholder="Type the text above" autocomplete="off">
+                <div class="field-error">{{ errors.get('captcha', '') }}</div>
+            </div>
+
+            <label class="remember-me-row">
+                <input type="checkbox" name="remember_me" id="remember_me">
+                <span>Keep me logged in for 30 days</span>
+            </label>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-warning w-full">Sign In as Admin</button>
+            </div>
+            <div class="text-center mt-10">
+                <a href="{{ url_for('login') }}" style="font-size: 13px; color: var(--text-secondary);">
+                    ← Back to regular login
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+function refreshCaptcha() {
+    fetch('/api/captcha-refresh')
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('captcha-img').src = 'data:image/png;base64,' + data.image;
+            document.getElementById('captcha').value = '';
+        });
+}
+
+function togglePw() {
+    const input = document.getElementById('password');
+    const isText = input.type === 'text';
+    input.type = isText ? 'password' : 'text';
+    document.getElementById('eye-icon').style.opacity = isText ? '1' : '0.5';
+}
+
+document.getElementById('username').addEventListener('input', function() {
+    const err = this.parentElement.querySelector('.field-error');
+    err.textContent = this.value.trim() ? '' : 'Username is required';
+    this.classList.toggle('is-invalid', !this.value.trim());
+    this.classList.toggle('is-valid', !!this.value.trim());
+});
+
+document.getElementById('password').addEventListener('input', function() {
+    const err = this.closest('.form-group').querySelector('.field-error');
+    err.textContent = this.value ? '' : 'Password is required';
+    this.classList.toggle('is-invalid', !this.value);
+    this.classList.toggle('is-valid', !!this.value);
+});
+</script>
+
+<style>
+.admin-login-badge {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(253, 203, 110, 0.15);
+    border: 2px solid var(--warning);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+}
+.shield-icon {
+    width: 32px;
+    height: 32px;
+    color: var(--warning);
+}
+.admin-login-card {
+    border-color: rgba(253, 203, 110, 0.3);
+}
+.password-wrapper {
+    position: relative;
+}
+.password-wrapper input {
+    padding-right: 40px;
+}
+.pw-toggle {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-secondary);
+    padding: 0;
+    display: flex;
+    align-items: center;
+}
+.pw-toggle svg {
+    width: 18px;
+    height: 18px;
+}
+.pw-toggle:hover { color: var(--white); }
+</style>
+{% endblock %}
