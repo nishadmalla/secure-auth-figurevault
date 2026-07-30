@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Bad Request - Secure Auth{% endblock %}
+{% block content %}
+<div class="page-center">
+  <div class="error-box">
+    <div class="error-code">400</div>
+    <h1 class="error-title">Bad Request</h1>
+    <p class="error-msg">The request could not be understood. Please check your input and try again.</p>
+    <a href="{{ url_for('login') }}" class="btn btn-accent">Back to Home</a>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<style nonce="{{ csp_nonce() }}">
+.error-box{text-align:center;padding:60px 40px;}
+.error-code{font-size:80px;font-weight:700;color:var(--warning);line-height:1;}
+.error-title{font-size:24px;margin:12px 0 8px;}
+.error-msg{color:var(--text-secondary);font-size:14px;margin-bottom:24px;}
+</style>
+{% endblock %}
