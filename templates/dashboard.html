@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Secure Auth{% endblock %}
+
+{% block content %}
+<div class="page-center">
+    <h1 class="page-title">Welcome, {{ user.get('first_name', '') }}!</h1>
+    <p class="page-subtitle">Your account dashboard</p>
+
+    <div class="card" style="text-align: center;">
+        {% if profile_img %}
+        <img src="data:image/png;base64,{{ profile_img }}" alt="Profile" class="profile-img">
+        {% else %}
+        <div class="profile-placeholder">No Image</div>
+        {% endif %}
+
+        <div class="info-grid" style="text-align: left;">
+            <div class="label">Name:</div>
+            <div class="value">{{ user.get('first_name', '') }} {{ user.get('last_name', '') }}</div>
+
+            <div class="label">Username:</div>
+            <div class="value">{{ username }}</div>
+
+            <div class="label">Email:</div>
+            <div class="value">{{ user.get('email', '') }}</div>
+
+            <div class="label">Contact:</div>
+            <div class="value">{{ user.get('contact', 'N/A') or 'N/A' }}</div>
+
+            <div class="label">Last Login:</div>
+            <div class="value">
+                {% set ll = user.get('last_login', 'First login') %}
+                {{ ll[:16].replace('T', ' ') if ll and ll|length > 16 else (ll or 'First login') }}
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <a href="{{ url_for('shop.listing') }}" class="btn btn-accent" style="margin-bottom:10px;">🛒 Go to Shop</a>
+        <a href="{{ url_for('logout') }}" class="btn btn-accent">Logout</a>
+    </div>
+</div>
+{% endblock %}
