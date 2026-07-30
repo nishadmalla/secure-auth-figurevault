@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Authenticator Setup - Secure Auth{% endblock %}
+
+{% block content %}
+<div class="page-center">
+    <h1 class="page-title">Authenticator App (TOTP)</h1>
+    <p class="page-subtitle">Strengthen your account with a time-based one-time password</p>
+
+    <div class="card" style="max-width:520px;">
+        {% if totp_enabled %}
+        <!-- TOTP is active -->
+        <div class="totp-status enabled">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 style="width:28px;height:28px;margin-right:10px;flex-shrink:0;">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <polyline points="9 12 11 14 15 10"/>
+            </svg>
+            <div>
+                <div style="font-weight:700;">TOTP is enabled</div>
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">
+                    Your account uses an authenticator app for 2FA.
+                </div>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('setup_totp') }}" style="margin-top:20px;"
+              onsubmit="return confirm('Disable TOTP? Your account will use email OTP instead.')">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="disable">
+            <button type="submit" class="btn btn-danger w-full">Disable Authenticator</button>
+        </form>
+
+        {% else %}
+        <!-- Setup flow -->
+        <p style="font-size:14px;color:var(--text-secondary);margin-bottom:20px;">
+            Scan the QR code below with <strong>Google Authenticator</strong>, <strong>Authy</strong>,
+            or any TOTP app, then enter the 6-digit code to confirm.
+        </p>
+
+        <div style="text-align:center;margin-bottom:20px;">
+            <img src="data:image/png;base64,{{ qr_b64 }}" alt="TOTP QR Code"
+                 style="border:6px solid #fff;border-radius:8px;width:200px;height:200px;">
+        </div>
+
+        <form method="POST" action="{{ url_for('setup_totp') }}" novalidate>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="confirm">
+
+            <div class="form-group">
+                <label for="totp_code">Enter the 6-digit code to confirm</label>
+                <input type="text" id="totp_code" name="totp_code"
+                       class="otp-input" maxlength="6" placeholder="------"
+                       autocomplete="one-time-code" inputmode="numeric">
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-success w-full">Enable Authenticator</button>
+            </div>
+        </form>
+        {% endif %}
+
+        <div class="divider"></div>
+        <div class="text-center">
+            <a href="{{ url_for('shop.listing') }}" class="text-sm" style="color:var(--text-secondary);">
+                ← Back to Shop
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style nonce="{{ csp_nonce() }}">
+.totp-status {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    border: 1px solid;
+}
+.totp-status.enabled {
+    background: rgba(0,184,148,.1);
+    border-color: var(--success);
+    color: var(--success);
+}
+</style>
+{% endblock %}

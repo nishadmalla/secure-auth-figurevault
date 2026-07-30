@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}OTP Verification - Secure Auth{% endblock %}
+
+{% block content %}
+<div class="page-center">
+    <h1 class="page-title">Two-Factor Authentication</h1>
+    <p class="page-subtitle">Verify your identity to continue</p>
+
+    <div class="card">
+        <!-- Step 1 -->
+        <div style="margin-bottom: 15px;">
+            <div style="font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 4px;">STEP 1</div>
+            <div class="text-sm" style="color: var(--text-secondary);">OTP has been sent to your email</div>
+            <div style="color: var(--info); margin-top: 5px; font-size: 14px;">{{ email }}</div>
+            <form method="POST" action="{{ url_for('otp_verify') }}" style="margin-top: 8px;">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="resend">
+                <button type="submit" class="btn btn-secondary btn-sm">Resend OTP</button>
+            </form>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Step 2 -->
+        <div>
+            <div style="font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 4px;">STEP 2</div>
+            <div class="text-sm" style="color: var(--text-secondary); margin-bottom: 10px;">
+                Enter the 6-digit OTP sent to your email
+            </div>
+
+            <form method="POST" action="{{ url_for('otp_verify') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <input type="text" name="otp" class="otp-input" maxlength="6"
+                           placeholder="------" autocomplete="one-time-code">
+                </div>
+
+                <div class="timer" id="timer">
+                    {% if remaining > 0 %}
+                        OTP expires in <span id="timer-val">{{ "%02d:%02d"|format(remaining // 60, remaining % 60) }}</span>
+                    {% else %}
+                        <span class="expired">OTP has expired. Please resend.</span>
+                    {% endif %}
+                </div>
+
+                {% if error %}
+                <div class="field-error" style="text-align: center; margin: 8px 0;">{{ error }}</div>
+                {% endif %}
+
+                <div class="btn-group" style="justify-content: center;">
+                    <button type="submit" class="btn btn-success">Verify OTP</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="text-center">
+            <a href="{{ url_for('login') }}" class="btn btn-secondary btn-sm">Back to Login</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+// Countdown timer
+let remaining = {{ remaining }};
+
+function updateTimer() {
+    if (remaining <= 0) {
+        document.getElementById('timer').innerHTML = '<span style="color: var(--danger);">OTP has expired. Please resend.</span>';
+        return;
+    }
+    remaining--;
+    const mins = Math.floor(remaining / 60);
+    const secs = remaining % 60;
+    const timerVal = document.getElementById('timer-val');
+    if (timerVal) {
+        timerVal.textContent = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+    }
+    setTimeout(updateTimer, 1000);
+}
+
+if (remaining > 0) {
+    setTimeout(updateTimer, 1000);
+}
+</script>
+{% endblock %}
