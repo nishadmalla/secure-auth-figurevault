@@ -1,0 +1,157 @@
+{% extends "shop/base.html" %}
+{% block title %}Checkout - FigureVault{% endblock %}
+
+{% block content %}
+<div class="shop-page">
+  <h1 class="page-title" style="margin-bottom:24px;">Checkout</h1>
+
+  <div class="checkout-layout">
+    <!-- Shipping Form -->
+    <div class="checkout-form-wrap">
+      <div class="card card-wide">
+        <h2 style="margin-bottom:20px;">Shipping Details</h2>
+        <form method="post" id="checkout-form">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" name="full_name" value="{{ form.get('full_name','') }}"
+                   class="form-input {{ 'is-invalid' if errors.get('full_name') }}">
+            {% if errors.get('full_name') %}
+              <div class="field-error">{{ errors.full_name }}</div>
+            {% endif %}
+          </div>
+
+          <div class="form-group">
+            <label>Address</label>
+            <input type="text" name="address" value="{{ form.get('address','') }}"
+                   class="form-input {{ 'is-invalid' if errors.get('address') }}">
+            {% if errors.get('address') %}
+              <div class="field-error">{{ errors.address }}</div>
+            {% endif %}
+          </div>
+
+          <div class="form-group">
+            <label>City</label>
+            <input type="text" name="city" value="{{ form.get('city','') }}"
+                   class="form-input {{ 'is-invalid' if errors.get('city') }}">
+            {% if errors.get('city') %}
+              <div class="field-error">{{ errors.city }}</div>
+            {% endif %}
+          </div>
+
+          <div class="form-group">
+            <label>Phone</label>
+            <input type="text" name="phone" value="{{ form.get('phone','') }}"
+                   class="form-input {{ 'is-invalid' if errors.get('phone') }}">
+            {% if errors.get('phone') %}
+              <div class="field-error">{{ errors.phone }}</div>
+            {% endif %}
+          </div>
+
+          <!-- Payment Method -->
+          <div class="form-group" style="margin-top:8px;">
+            <label style="margin-bottom:10px;">Payment Method</label>
+            <div class="payment-options">
+              <label class="payment-radio" id="opt-cod">
+                <input type="radio" name="payment_method" value="cod" checked onchange="selectPayment('cod')">
+                <div class="payment-radio-content">
+                  <span class="payment-icon">💵</span>
+                  <div>
+                    <div class="payment-name">Cash on Delivery</div>
+                    <div class="payment-desc">Pay when you receive your order</div>
+                  </div>
+                </div>
+              </label>
+
+              <label class="payment-radio" id="opt-esewa">
+                <input type="radio" name="payment_method" value="esewa" onchange="selectPayment('esewa')">
+                <div class="payment-radio-content">
+                  <span class="payment-icon">
+                    <svg viewBox="0 0 56 20" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:56px;vertical-align:middle;">
+                      <rect width="56" height="20" rx="4" fill="#60BB46"/>
+                      <text x="5" y="14" font-family="Arial,sans-serif" font-weight="700" font-size="10" fill="#fff">eSewa</text>
+                    </svg>
+                  </span>
+                  <div>
+                    <div class="payment-name">Pay with eSewa</div>
+                    <div class="payment-desc">Fast &amp; secure digital payment</div>
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-accent btn-block btn-lg" id="place-btn">
+            Place Order
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="checkout-summary">
+      <div class="summary-card">
+        <h2>Your Order</h2>
+        {% for pid, item in cart.items() %}
+        <div class="summary-item">
+          <span class="summary-item-name">{{ item.name }} × {{ item.qty }}</span>
+          <span>Rs {{ "%.2f"|format(item.price * item.qty) }}</span>
+        </div>
+        {% endfor %}
+        <div class="summary-divider"></div>
+        <div class="summary-row summary-total">
+          <span>Total</span>
+          <span>Rs {{ "%.2f"|format(total) }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+function selectPayment(method) {
+  document.querySelectorAll('.payment-radio').forEach(el => el.classList.remove('selected'));
+  document.getElementById('opt-' + method).classList.add('selected');
+  const btn = document.getElementById('place-btn');
+  btn.textContent = method === 'esewa' ? 'Pay with eSewa →' : 'Place Order';
+  btn.className = 'btn btn-block btn-lg ' + (method === 'esewa' ? 'btn-esewa' : 'btn-accent');
+}
+
+// Init default state
+selectPayment('cod');
+</script>
+
+<style>
+.payment-options { display: flex; flex-direction: column; gap: 10px; }
+.payment-radio { cursor: pointer; }
+.payment-radio input[type="radio"] { display: none; }
+.payment-radio-content {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color .2s, background .2s;
+}
+.payment-radio.selected .payment-radio-content {
+  border-color: var(--accent);
+  background: rgba(233,69,96,.06);
+}
+.payment-radio#opt-esewa.selected .payment-radio-content {
+  border-color: #60BB46;
+  background: rgba(96,187,70,.06);
+}
+.payment-icon { font-size: 22px; flex-shrink: 0; }
+.payment-name { font-weight: 600; font-size: 14px; }
+.payment-desc { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.btn-esewa {
+  background: #60BB46;
+  color: #fff;
+  font-weight: 700;
+}
+.btn-esewa:hover { background: #4ea035; }
+</style>
+{% endblock %}
