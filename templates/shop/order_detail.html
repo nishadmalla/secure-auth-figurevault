@@ -1,0 +1,126 @@
+{% extends "shop/base.html" %}
+{% block title %}Order #{{ order.id[-8:].upper() }} - FigureVault{% endblock %}
+
+{% block content %}
+<div class="shop-page">
+  <a href="{{ url_for('shop.orders') }}" class="back-link">← Back to Orders</a>
+
+  <div class="order-detail-grid">
+    <!-- Items -->
+    <div class="card card-wide">
+      <div class="order-detail-header">
+        <div>
+          <h2>Order #{{ order.id[-8:].upper() }}</h2>
+          <div class="order-date">Placed: {{ order.created_at[:16].replace('T',' ') }}</div>
+        </div>
+        <span class="status-badge status-{{ order.status }}">{{ order.status.replace('_',' ').title() }}</span>
+      </div>
+
+      <table class="order-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Price</th>
+            <th>Qty</th>
+            <th>Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in order.lines %}
+          <tr>
+            <td>{{ item.name }}</td>
+            <td>Rs {{ "%.2f"|format(item.price) }}</td>
+            <td>{{ item.qty }}</td>
+            <td>Rs {{ "%.2f"|format(item.price * item.qty) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3" style="text-align:right; font-weight:600;">Total</td>
+            <td class="order-grand-total">Rs {{ "%.2f"|format(order.total) }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- Right column -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <!-- Shipping -->
+      <div class="card">
+        <h2 style="margin-bottom:16px;">Shipping Address</h2>
+        <div class="shipping-info">
+          <p><strong>{{ order.shipping.full_name }}</strong></p>
+          <p>{{ order.shipping.address }}</p>
+          <p>{{ order.shipping.city }}</p>
+          <p>📞 {{ order.shipping.phone }}</p>
+        </div>
+      </div>
+
+      <!-- Payment -->
+      <div class="card">
+        <h2 style="margin-bottom:16px;">Payment</h2>
+        {% set method = order.get('payment_method', 'cod') %}
+        {% set pstatus = order.get('payment_status', 'unpaid') %}
+
+        {% if method == 'esewa' %}
+        <div class="payment-method-badge esewa-badge">
+          <svg viewBox="0 0 56 20" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:56px;vertical-align:middle;margin-right:8px;">
+            <rect width="56" height="20" rx="4" fill="#60BB46"/>
+            <text x="5" y="14" font-family="Arial,sans-serif" font-weight="700" font-size="10" fill="#fff">eSewa</text>
+          </svg>
+          eSewa
+        </div>
+
+        <div class="payment-status-row" style="margin-top:12px;">
+          <span class="payment-label">Status:</span>
+          {% if pstatus == 'paid' %}
+            <span class="badge badge-active">Paid</span>
+          {% elif pstatus == 'failed' %}
+            <span class="badge badge-danger">Failed</span>
+          {% else %}
+            <span class="badge badge-new">Pending</span>
+          {% endif %}
+        </div>
+
+        {% if order.get('transaction_code') %}
+        <div class="payment-status-row" style="margin-top:8px;">
+          <span class="payment-label">Transaction:</span>
+          <code style="font-size:12px; color:var(--text-secondary);">{{ order.transaction_code }}</code>
+        </div>
+        {% endif %}
+
+        {% if pstatus == 'unpaid' and order.status not in ('confirmed', 'payment_failed') %}
+        <div style="margin-top:14px;">
+          <a href="{{ url_for('shop.checkout') }}" class="btn btn-esewa btn-sm">Retry Payment</a>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="payment-method-badge cod-badge">💵 Cash on Delivery</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.payment-method-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 14px;
+}
+.esewa-badge { background: rgba(96,187,70,.12); color: #60BB46; border: 1px solid rgba(96,187,70,.4); }
+.cod-badge   { background: rgba(253,203,110,.12); color: var(--warning); border: 1px solid rgba(253,203,110,.4); }
+.payment-status-row { display: flex; align-items: center; gap: 8px; }
+.payment-label { font-size: 13px; color: var(--text-secondary); }
+.badge-danger { background: rgba(225,112,85,.2); color: var(--danger); }
+.btn-esewa { background: #60BB46; color: #fff; }
+.btn-esewa:hover { background: #4ea035; }
+</style>
+{% endblock %}
