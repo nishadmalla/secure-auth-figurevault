@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+{% block title %}Register - Secure Auth{% endblock %}
+
+{% block content %}
+<div class="page-center">
+    <h1 class="page-title">User Registration</h1>
+    <p class="page-subtitle">Create your account to get started</p>
+
+    <div class="card" style="max-width: 520px;">
+        <form method="POST" action="{{ url_for('register') }}" enctype="multipart/form-data" novalidate>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0 15px;">
+                <div class="form-group">
+                    <label for="first_name">First Name</label>
+                    <input type="text" id="first_name" name="first_name" value="{{ form.get('first_name', '') }}"
+                        class="{{ 'is-invalid' if errors.get('first_name') }}" placeholder="First name">
+                    <div class="field-error" id="err-first_name">{{ errors.get('first_name', '') }}</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="last_name">Last Name</label>
+                    <input type="text" id="last_name" name="last_name" value="{{ form.get('last_name', '') }}"
+                        class="{{ 'is-invalid' if errors.get('last_name') }}" placeholder="Last name">
+                    <div class="field-error" id="err-last_name">{{ errors.get('last_name', '') }}</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" value="{{ form.get('username', '') }}"
+                    class="{{ 'is-invalid' if errors.get('username') }}" placeholder="Choose a username"
+                    autocomplete="username">
+                <div class="field-error" id="err-username">{{ errors.get('username', '') }}</div>
+            </div>
+
+            <div class="form-group">
+                <label for="contact">Contact</label>
+                <input type="text" id="contact" name="contact" value="{{ form.get('contact', '') }}"
+                    placeholder="Phone number (e.g., +1234567890)">
+                <div class="field-error" id="err-contact">{{ errors.get('contact', '') }}</div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" value="{{ form.get('email', '') }}"
+                    class="{{ 'is-invalid' if errors.get('email') }}" placeholder="your@email.com" autocomplete="email">
+                <div class="field-error" id="err-email">{{ errors.get('email', '') }}</div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password"
+                    class="{{ 'is-invalid' if errors.get('password') }}" placeholder="Create a strong password"
+                    autocomplete="new-password">
+                <div class="field-error" id="err-password">{{ errors.get('password', '') }}</div>
+            </div>
+
+            <!-- Password Requirements -->
+            <div class="pw-requirements" id="pw-requirements">
+                <div class="title">Password Requirements</div>
+                <div class="pw-req-item unmet" id="req-min_length">&#10007; Minimum 8 characters</div>
+                <div class="pw-req-item unmet" id="req-uppercase">&#10007; At least one uppercase letter (A-Z)</div>
+                <div class="pw-req-item unmet" id="req-lowercase">&#10007; At least one lowercase letter (a-z)</div>
+                <div class="pw-req-item unmet" id="req-digit">&#10007; At least one number (0-9)</div>
+                <div class="pw-req-item unmet" id="req-special">&#10007; At least one special character (!@#$%^&*)</div>
+            </div>
+
+            <!-- Strength Meter -->
+            <div class="strength-bar-container">
+                <div class="label">
+                    <span>Password Strength:</span>
+                    <span id="strength-label" style="color: var(--text-muted);">--</span>
+                </div>
+                <div class="strength-bar-track">
+                    <div class="strength-bar-fill" id="strength-bar"></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password</label>
+                <input type="password" id="confirm_password" name="confirm_password"
+                    class="{{ 'is-invalid' if errors.get('confirm_password') }}" placeholder="Re-enter your password"
+                    autocomplete="new-password">
+                <div class="field-error" id="err-confirm_password">{{ errors.get('confirm_password', '') }}</div>
+            </div>
+
+            <div class="form-group">
+                <label>Profile Image (optional)</label>
+                <div class="file-input-wrapper">
+                    <label class="file-btn" for="profile_image">Browse</label>
+                    <input type="file" id="profile_image" name="profile_image" accept="image/*">
+                    <span class="file-name" id="file-name">No file selected</span>
+                </div>
+            </div>
+
+            <div class="captcha-container">
+                <img id="captcha-img" src="data:image/png;base64,{{ captcha_img }}" alt="CAPTCHA">
+                <br>
+                <button type="button" class="captcha-refresh" onclick="refreshCaptcha()">Refresh CAPTCHA</button>
+            </div>
+
+            <div class="form-group">
+                <label for="captcha">Enter CAPTCHA</label>
+                <input type="text" id="captcha" name="captcha" class="{{ 'is-invalid' if errors.get('captcha') }}"
+                    placeholder="Enter the text above" autocomplete="off">
+                <div class="field-error" id="err-captcha">{{ errors.get('captcha', '') }}</div>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-success w-full">Create Account</button>
+            </div>
+            <div class="text-center mt-10">
+                <a href="{{ url_for('login') }}" class="text-sm">Already have an account? Sign in</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+    // CAPTCHA refresh
+    function refreshCaptcha() {
+        fetch('/api/captcha-refresh')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('captcha-img').src = 'data:image/png;base64,' + data.image;
+                document.getElementById('captcha').value = '';
+            });
+    }
+
+    // File input label
+    document.getElementById('profile_image').addEventListener('change', function () {
+        const name = this.files[0] ? this.files[0].name : 'No file selected';
+        document.getElementById('file-name').textContent = name;
+    });
+
+    // ── Real-time validators ──
+
+    // Name fields
+    ['first_name', 'last_name'].forEach(id => {
+        document.getElementById(id).addEventListener('input', function () {
+            const err = document.getElementById('err-' + id);
+            const label = id === 'first_name' ? 'First name' : 'Last name';
+            if (!this.value.trim()) {
+                err.textContent = label + ' is required';
+                err.className = 'field-error';
+                this.classList.add('is-invalid');
+                this.classList.remove('is-valid');
+            } else if (!/^[a-zA-Z\s\-']+$/.test(this.value)) {
+                err.textContent = 'Only letters, spaces, hyphens allowed';
+                err.className = 'field-error';
+                this.classList.add('is-invalid');
+                this.classList.remove('is-valid');
+            } else {
+                err.textContent = '';
+                this.classList.remove('is-invalid');
+                this.classList.add('is-valid');
+            }
+        });
+    });
+
+    // Username (with server check)
+    let usernameTimer;
+    document.getElementById('username').addEventListener('input', function () {
+        const val = this.value.trim();
+        const err = document.getElementById('err-username');
+        clearTimeout(usernameTimer);
+
+        if (!val) {
+            err.textContent = 'Username is required';
+            err.className = 'field-error';
+            this.classList.add('is-invalid');
+            this.classList.remove('is-valid');
+            return;
+        }
+        if (val.length < 3) {
+            err.textContent = 'At least 3 characters';
+            err.className = 'field-error';
+            this.classList.add('is-invalid');
+            this.classList.remove('is-valid');
+            return;
+        }
+        if (!/^[a-zA-Z0-9_]+$/.test(val)) {
+            err.textContent = 'Only letters, numbers, underscores';
+            err.className = 'field-error';
+            this.classList.add('is-invalid');
+            this.classList.remove('is-valid');
+            return;
+        }
+
+        const input = this;
+        usernameTimer = setTimeout(() => {
+            fetch('/api/check-username?username=' + encodeURIComponent(val))
+                .then(r => r.json())
+                .then(data => {
+                    err.textContent = data.message;
+                    err.className = 'field-error' + (data.valid ? ' success' : '');
+                    input.classList.toggle('is-valid', data.valid);
+                    input.classList.toggle('is-invalid', !data.valid);
+                });
+        }, 300);
+    });
+
+    // Contact
+    document.getElementById('contact').addEventListener('input', function () {
+        const err = document.getElementById('err-contact');
+        if (!this.value.trim()) {
+            err.textContent = '';
+            this.classList.remove('is-invalid', 'is-valid');
+            return;
+        }
+        if (!/^\+?[0-9\s\-]{7,15}$/.test(this.value)) {
+            err.textContent = 'Invalid phone format (e.g. +1234567890)';
+            err.className = 'field-error';
+            this.classList.add('is-invalid');
+            this.classList.remove('is-valid');
+        } else {
+            err.textContent = '';
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        }
+    });
+
+    // Email
+    document.getElementById('email').addEventListener('input', function () {
+        const err = document.getElementById('err-email');
+        if (!this.value.trim()) {
+            err.textContent = 'Email is required';
+            err.className = 'field-error';
+            this.classList.add('is-invalid');
+            this.classList.remove('is-valid');
+        } else if (!/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/.test(this.value)) {
+            err.textContent = 'Enter a valid email address';
+            err.className = 'field-error';
+            this.classList.add('is-invalid');
+            this.classList.remove('is-valid');
+        } else {
+            err.textContent = 'Valid';
+            err.className = 'field-error success';
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        }
+    });
+
+    // Password (with server-side strength check)
+    let pwTimer;
+    document.getElementById('password').addEventListener('input', function () {
+        const pw = this.value;
+        const err = document.getElementById('err-password');
+        clearTimeout(pwTimer);
+
+        if (!pw) {
+            resetPasswordUI();
+            err.textContent = 'Password is required';
+            this.classList.add('is-invalid');
+            return;
+        }
+
+        pwTimer = setTimeout(() => {
+            fetch('/api/check-password?password=' + encodeURIComponent(pw))
+                .then(r => r.json())
+                .then(data => {
+                    // Requirements
+                    const reqMap = {
+                        'min_length': 'req-min_length',
+                        'uppercase': 'req-uppercase',
+                        'lowercase': 'req-lowercase',
+                        'digit': 'req-digit',
+                        'special': 'req-special'
+                    };
+                    for (const [key, elemId] of Object.entries(reqMap)) {
+                        const el = document.getElementById(elemId);
+                        const text = el.textContent.substring(1);
+                        console.log(text);
+
+                        if (data.checks[key]) {
+                            el.textContent = '✓' + text;
+                            el.className = 'pw-req-item met';
+                        } else {
+                            el.textContent = '✗' + text;
+                            el.className = 'pw-req-item unmet';
+                        }
+                    }
+
+                    // Strength bar
+                    const bar = document.getElementById('strength-bar');
+                    const label = document.getElementById('strength-label');
+                    const pct = (data.strength.score / 6) * 100;
+                    bar.style.width = pct + '%';
+                    bar.style.background = data.strength.color;
+                    label.textContent = data.strength.label;
+                    label.style.color = data.strength.color;
+
+                    // Error
+                    if (!data.checks.not_common) {
+                        err.textContent = 'This password is too common';
+                        err.className = 'field-error';
+                    } else if (!data.checks.not_sequential) {
+                        err.textContent = 'Contains sequential patterns';
+                        err.className = 'field-error';
+                    } else if (data.valid) {
+                        err.textContent = '';
+                    } else {
+                        err.textContent = data.violations[0] || '';
+                        err.className = 'field-error';
+                    }
+
+                    const input = document.getElementById('password');
+                    input.classList.toggle('is-valid', data.valid);
+                    input.classList.toggle('is-invalid', !data.valid);
+
+                    // Re-check confirm
+                    checkConfirm();
+                });
+        }, 200);
+    });
+
+    function resetPasswordUI() {
+        ['min_length', 'uppercase', 'lowercase', 'digit', 'special'].forEach(key => {
+            const el = document.getElementById('req-' + key);
+            const text = el.textContent.substring(2);
+            el.textContent = '✗' + text;
+            el.className = 'pw-req-item unmet';
+        });
+        document.getElementById('strength-bar').style.width = '0%';
+        document.getElementById('strength-label').textContent = '--';
+        document.getElementById('strength-label').style.color = 'var(--text-muted)';
+    }
+
+    // Confirm password
+    document.getElementById('confirm_password').addEventListener('input', checkConfirm);
+
+    function checkConfirm() {
+        const pw = document.getElementById('password').value;
+        const conf = document.getElementById('confirm_password').value;
+        const err = document.getElementById('err-confirm_password');
+        const input = document.getElementById('confirm_password');
+
+        if (!conf) {
+            err.textContent = '';
+            input.classList.remove('is-valid', 'is-invalid');
+            return;
+        }
+        if (pw !== conf) {
+            err.textContent = 'Passwords do not match';
+            err.className = 'field-error';
+            input.classList.add('is-invalid');
+            input.classList.remove('is-valid');
+        } else {
+            err.textContent = 'Passwords match';
+            err.className = 'field-error success';
+            input.classList.remove('is-invalid');
+            input.classList.add('is-valid');
+        }
+    }
+</script>
+{% endblock %}
