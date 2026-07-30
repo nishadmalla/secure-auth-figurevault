@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='shop.css') }}">{% endblock %}
+
+{% block header %}
+<nav class="shop-nav">
+  <div class="shop-nav-inner">
+    <a class="shop-brand" href="{{ url_for('shop.listing') }}">🦸 FigureVault</a>
+    <div class="shop-nav-links">
+      <a href="{{ url_for('shop.listing') }}">Products</a>
+      {% if session.get('username') %}
+        <a href="{{ url_for('shop.orders') }}">My Orders</a>
+        <a href="{{ url_for('shop.profile') }}" class="nav-profile-link">
+          👤 {{ session.get('username') }}
+        </a>
+      {% else %}
+        <a href="{{ url_for('login') }}">Login</a>
+        <a href="{{ url_for('register') }}">Register</a>
+      {% endif %}
+      <a href="{{ url_for('shop.cart') }}" class="cart-icon">
+        🛍️ Cart
+        {% if cart_count > 0 %}
+          <span class="cart-badge">{{ cart_count }}</span>
+        {% endif %}
+      </a>
+    </div>
+  </div>
+</nav>
+{% endblock %}
+
+{% block flash_style %}margin-top: 70px;{% endblock %}
